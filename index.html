@@ -1,0 +1,562 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Lab Maya Asam Basa — Praktikum Kimia Interaktif</title>
+  <meta name="description" content="Laboratorium maya interaktif untuk praktikum kimia asam basa: uji lakmus, indikator cair & alami, pH meter digital, dan simulasi titrasi asam-basa." />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <header class="topbar">
+    <div class="topbar-inner">
+      <div class="brand">
+        <div class="brand-icon" aria-hidden="true">
+          <svg viewBox="0 0 36 36" fill="none">
+            <path d="M13 5h10M15 5v8.5L7.8 26.2A3 3 0 0 0 10.4 31h15.2a3 3 0 0 0 2.6-4.8L21 13.5V5" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+            <path d="M10.8 22h14.4l2.2 4a2 2 0 0 1-1.7 3H10.3a2 2 0 0 1-1.7-3l2.2-4Z" fill="currentColor" opacity="0.28"/>
+            <circle cx="16" cy="25.5" r="1.3" fill="currentColor"/>
+            <circle cx="20.5" cy="23.5" r="1" fill="currentColor"/>
+          </svg>
+        </div>
+        <div>
+          <h1>Lab Maya Asam Basa</h1>
+          <p class="subtitle">Praktikum Kimia Interaktif • Indikator, pH Meter &amp; Titrasi</p>
+        </div>
+      </div>
+
+      <nav class="nav-tabs" role="tablist" aria-label="Mode Praktikum">
+        <button class="nav-tab active" role="tab" aria-selected="true" data-tab="uji-indikator">
+          <span class="tab-emoji">🧪</span> Uji Indikator &amp; pH
+        </button>
+        <button class="nav-tab" role="tab" aria-selected="false" data-tab="titrasi">
+          <span class="tab-emoji">⚗️</span> Simulasi Titrasi
+        </button>
+        <button class="nav-tab" role="tab" aria-selected="false" data-tab="pengamatan">
+          <span class="tab-emoji">📋</span> Data &amp; Laporan
+          <span class="badge" id="log-count">0</span>
+        </button>
+        <button class="nav-tab" role="tab" aria-selected="false" data-tab="materi-kuis">
+          <span class="tab-emoji">📘</span> Materi &amp; Kuis
+        </button>
+      </nav>
+    </div>
+  </header>
+
+  <main class="container">
+    <!-- ==================== TAB 1: UJI INDIKATOR & pH ==================== -->
+    <section id="tab-uji-indikator" class="tab-panel active" role="tabpanel">
+      <div class="lab-grid">
+        <!-- Sidebar Kiri: Rak Larutan -->
+        <aside class="card sidebar-card">
+          <div class="card-header">
+            <h2>1. Pilih Larutan Uji</h2>
+            <span class="chip">11 Sampel</span>
+          </div>
+          <p class="hint">Klik salah satu botol larutan untuk menuangkannya ke gelas kimia.</p>
+          <div id="solution-list" class="solution-list"></div>
+
+          <div class="mystery-box">
+            <div class="mystery-head">
+              <strong>🔍 Tantangan Larutan Misteri</strong>
+              <button id="btn-new-mystery" class="btn btn-sm btn-outline">Acak Sampel X</button>
+            </div>
+            <p class="hint-sm">Uji Sampel X dengan lakmus, indikator, atau pH meter lalu tebak sifatnya!</p>
+            <div id="mystery-guess-area" class="mystery-guess hidden">
+              <div class="btn-group-3">
+                <button class="btn btn-sm btn-acid" data-guess="Asam">Asam</button>
+                <button class="btn btn-sm btn-neutral" data-guess="Netral">Netral</button>
+                <button class="btn btn-sm btn-base" data-guess="Basa">Basa</button>
+              </div>
+              <div id="mystery-feedback" class="feedback-inline"></div>
+            </div>
+          </div>
+        </aside>
+
+        <!-- Area Tengah: Meja Praktikum (Lab Bench) -->
+        <div class="card bench-card">
+          <div class="bench-header">
+            <div>
+              <span class="label-tag">MEJA PRAKTIKUM</span>
+              <h2 id="current-solution-name">Aquades (Air Murni)</h2>
+              <p id="current-solution-formula" class="mono-sub">H₂O • Volume: 100 mL</p>
+            </div>
+            <div class="bench-actions">
+              <button id="btn-record-log" class="btn btn-primary btn-sm">💾 Catat Pengamatan</button>
+              <button id="btn-rinse" class="btn btn-outline btn-sm">🚿 Bilas Gelas</button>
+            </div>
+          </div>
+
+          <!-- Visual Gelas Kimia & Alat Uji -->
+          <div class="bench-stage">
+            <!-- Status Indikator Terpasang -->
+            <div class="stage-badges">
+              <span class="stage-pill" id="pill-indicator">Indikator: Belum diteteskan</span>
+              <span class="stage-pill" id="pill-litmus">Lakmus: Belum dicelupkan</span>
+            </div>
+
+            <!-- SVG Lab Scene -->
+            <div class="glassware-scene">
+              <!-- Pipet Tetes (animasi muncul saat meneteskan) -->
+              <div id="dropper-el" class="dropper" aria-hidden="true">
+                <div class="dropper-bulb"></div>
+                <div class="dropper-tube">
+                  <div class="dropper-liquid" id="dropper-liquid"></div>
+                </div>
+                <div class="drop-falling" id="drop-falling"></div>
+              </div>
+
+              <!-- Kertas Lakmus Merah & Biru -->
+              <div id="litmus-red-strip" class="litmus-strip litmus-red" title="Kertas Lakmus Merah">
+                <span class="litmus-label">M</span>
+                <div class="litmus-tip" id="litmus-red-tip"></div>
+              </div>
+              <div id="litmus-blue-strip" class="litmus-strip litmus-blue" title="Kertas Lakmus Biru">
+                <span class="litmus-label">B</span>
+                <div class="litmus-tip" id="litmus-blue-tip"></div>
+              </div>
+
+              <!-- Probe pH Meter -->
+              <div id="ph-probe" class="ph-probe" aria-hidden="true">
+                <div class="probe-wire"></div>
+                <div class="probe-body">
+                  <div class="probe-tip"></div>
+                </div>
+              </div>
+
+              <!-- Gelas Kimia (Beaker) -->
+              <svg class="beaker-svg" viewBox="0 0 240 230" role="img" aria-label="Gelas kimia berisi larutan uji">
+                <defs>
+                  <linearGradient id="glassShine" x1="0%" y1="0%" x2="100%" y2="0%">
+                    <stop offset="0%" stop-color="#ffffff" stop-opacity="0.55" />
+                    <stop offset="22%" stop-color="#ffffff" stop-opacity="0.1" />
+                    <stop offset="80%" stop-color="#ffffff" stop-opacity="0.04" />
+                    <stop offset="100%" stop-color="#ffffff" stop-opacity="0.35" />
+                  </linearGradient>
+                  <clipPath id="beakerClip">
+                    <path d="M46 42 L46 192 Q46 210 64 210 L176 210 Q194 210 194 192 L194 42 Z" />
+                  </clipPath>
+                </defs>
+
+                <!-- Bayangan -->
+                <ellipse cx="120" cy="218" rx="78" ry="8" fill="#0f172a" opacity="0.12" />
+
+                <!-- Cairan di dalam Gelas Kimia -->
+                <g clip-path="url(#beakerClip)">
+                  <rect id="beaker-liquid" x="44" y="96" width="152" height="118" fill="#d9f0ff" />
+                  <ellipse id="beaker-meniscus" cx="120" cy="96" rx="74" ry="8" fill="#e8f6ff" opacity="0.85" />
+                  <!-- Gelembung halus -->
+                  <circle class="bubble b1" cx="85" cy="175" r="3" fill="#ffffff" opacity="0.45" />
+                  <circle class="bubble b2" cx="145" cy="155" r="2.2" fill="#ffffff" opacity="0.4" />
+                  <circle class="bubble b3" cx="115" cy="188" r="2.8" fill="#ffffff" opacity="0.35" />
+                </g>
+
+                <!-- Garis Skala Gelas Kimia -->
+                <g stroke="#475569" stroke-width="1.4" opacity="0.55">
+                  <line x1="56" y1="180" x2="72" y2="180" />
+                  <line x1="56" y1="150" x2="78" y2="150" />
+                  <line x1="56" y1="120" x2="72" y2="120" />
+                  <line x1="56" y1="90" x2="78" y2="90" />
+                  <line x1="56" y1="65" x2="72" y2="65" />
+                </g>
+                <g fill="#475569" font-size="9" font-family="JetBrains Mono, monospace" opacity="0.7">
+                  <text x="82" y="153">50 mL</text>
+                  <text x="82" y="93">100 mL</text>
+                </g>
+
+                <!-- Kilau Kaca -->
+                <path d="M46 42 L46 192 Q46 210 64 210 L176 210 Q194 210 194 192 L194 42 Z" fill="url(#glassShine)" />
+
+                <!-- Outline Gelas Kimia + Bibir Tuang -->
+                <path d="M38 38 L46 46 L46 192 Q46 210 64 210 L176 210 Q194 210 194 192 L194 42 L200 38"
+                      fill="none" stroke="#334155" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" />
+              </svg>
+
+              <!-- Layar pH Meter Digital -->
+              <div class="ph-meter-box" id="ph-meter-box">
+                <div class="ph-meter-top">
+                  <span>pH METER DIGITAL</span>
+                  <span class="led" id="ph-led"></span>
+                </div>
+                <div class="ph-meter-screen" id="ph-screen">
+                  <span id="ph-digital-value">--.--</span>
+                  <small id="ph-digital-unit">pH (25°C)</small>
+                </div>
+                <button id="btn-toggle-phmeter" class="btn btn-sm btn-primary full-width">
+                  Celupkan Probe pH
+                </button>
+              </div>
+            </div>
+
+            <!-- Meja kayu/slate bawah -->
+            <div class="bench-surface"></div>
+          </div>
+
+          <!-- Skala pH Interaktif 0-14 -->
+          <div class="ph-scale-wrapper">
+            <div class="ph-scale-header">
+              <span>Skala pH (0 – 14)</span>
+              <span id="ph-nature-badge" class="nature-badge">Belum Diukur</span>
+            </div>
+            <div class="ph-scale-bar">
+              <div class="ph-pointer hidden" id="ph-pointer" title="Posisi pH">▲</div>
+            </div>
+            <div class="ph-scale-labels">
+              <span>0<br><small>Asam Kuat</small></span>
+              <span>3</span>
+              <span>7<br><small>Netral</small></span>
+              <span>11</span>
+              <span>14<br><small>Basa Kuat</small></span>
+            </div>
+          </div>
+
+          <!-- Detail Ionik (muncul setelah pH meter dicelupkan) -->
+          <div class="ion-info-bar" id="ion-info-bar">
+            <div class="ion-item">
+              <span class="ion-label">Konsentrasi [H⁺]</span>
+              <strong class="mono" id="val-h-conc">—</strong>
+            </div>
+            <div class="ion-item">
+              <span class="ion-label">Konsentrasi [OH⁻]</span>
+              <strong class="mono" id="val-oh-conc">—</strong>
+            </div>
+            <div class="ion-item">
+              <span class="ion-label">pOH</span>
+              <strong class="mono" id="val-poh">—</strong>
+            </div>
+            <div class="ion-item">
+              <span class="ion-label">Kesimpulan</span>
+              <strong id="val-conclusion">Uji dengan alat dulu</strong>
+            </div>
+          </div>
+        </div>
+
+        <!-- Sidebar Kanan: Rak Alat & Indikator -->
+        <aside class="card tools-card">
+          <div class="card-header">
+            <h2>2. Alat Uji &amp; Indikator</h2>
+          </div>
+
+          <div class="tool-group">
+            <h3>Kertas Lakmus</h3>
+            <p class="hint-sm">Celupkan kertas lakmus untuk mendeteksi sifat asam atau basa secara cepat.</p>
+            <div class="btn-stack">
+              <button id="btn-litmus-red" class="btn btn-tool">
+                <span class="swatch swatch-red"></span>
+                <span>Celupkan Lakmus Merah</span>
+              </button>
+              <button id="btn-litmus-blue" class="btn btn-tool">
+                <span class="swatch swatch-blue"></span>
+                <span>Celupkan Lakmus Biru</span>
+              </button>
+            </div>
+            <div id="litmus-result-box" class="mini-result">Belum ada hasil uji lakmus.</div>
+          </div>
+
+          <div class="tool-group">
+            <h3>Indikator Cair (Pipet Tetes)</h3>
+            <p class="hint-sm">Teteskan 3 tetes indikator ke gelas kimia dan amati perubahan warnanya.</p>
+            <div class="btn-stack">
+              <button class="btn btn-tool" data-indicator="pp">
+                <span class="swatch" style="background: linear-gradient(135deg,#f8fafc 45%,#ec4899 55%);"></span>
+                <div>
+                  <strong>Fenolftalein (PP)</strong>
+                  <small>Trayek pH 8,3 – 10,0</small>
+                </div>
+              </button>
+              <button class="btn btn-tool" data-indicator="mm">
+                <span class="swatch" style="background: linear-gradient(135deg,#ef4444 45%,#facc15 55%);"></span>
+                <div>
+                  <strong>Metil Merah (MM)</strong>
+                  <small>Trayek pH 4,4 – 6,2</small>
+                </div>
+              </button>
+              <button class="btn btn-tool" data-indicator="btb">
+                <span class="swatch" style="background: linear-gradient(135deg,#eab308 35%,#22c55e 55%,#2563eb 80%);"></span>
+                <div>
+                  <strong>Bromtimol Biru (BTB)</strong>
+                  <small>Trayek pH 6,0 – 7,6</small>
+                </div>
+              </button>
+              <button class="btn btn-tool" data-indicator="cabbage">
+                <span class="swatch" style="background: linear-gradient(135deg,#dc2626,#7c3aed,#16a34a,#eab308);"></span>
+                <div>
+                  <strong>Ekstrak Kubis Ungu</strong>
+                  <small>Indikator Alami (pH 1 – 14)</small>
+                </div>
+              </button>
+            </div>
+            <div id="indicator-result-box" class="mini-result">Belum ada indikator diteteskan.</div>
+          </div>
+        </aside>
+      </div>
+    </section>
+
+    <!-- ==================== TAB 2: SIMULASI TITRASI ==================== -->
+    <section id="tab-titrasi" class="tab-panel" role="tabpanel">
+      <div class="titration-grid">
+        <!-- Panel Visual Buret & Erlenmeyer -->
+        <div class="card titration-stage-card">
+          <div class="bench-header">
+            <div>
+              <span class="label-tag">TITRASI ASAM–BASA</span>
+              <h2>Titrasi Asam dengan NaOH 0,10 M</h2>
+              <p class="mono-sub" id="titration-setup-desc">Analit: 25,0 mL HCl (Molaritas: ?) + Indikator Fenolftalein</p>
+            </div>
+            <button id="btn-titration-reset" class="btn btn-outline btn-sm">🔄 Reset Titrasi</button>
+          </div>
+
+          <div class="titration-config">
+            <label>
+              Jenis Analit (di Erlenmeyer):
+              <select id="titration-analyte">
+                <option value="hcl">HCl (Asam Kuat) — 25,0 mL</option>
+                <option value="ch3cooh">CH₃COOH (Asam Lemah, Ka = 1,8×10⁻⁵) — 25,0 mL</option>
+              </select>
+            </label>
+            <label>
+              Indikator:
+              <select id="titration-indicator">
+                <option value="pp">Fenolftalein (PP: 8,3–10,0)</option>
+                <option value="btb">Bromtimol Biru (BTB: 6,0–7,6)</option>
+              </select>
+            </label>
+          </div>
+
+          <div class="titration-visual">
+            <!-- SVG Statif + Buret + Erlenmeyer -->
+            <svg class="titration-svg" viewBox="0 0 260 360" role="img" aria-label="Rangkaian alat titrasi buret dan labu Erlenmeyer">
+              <!-- Statif & Klem -->
+              <rect x="26" y="330" width="160" height="10" rx="3" fill="#475569" />
+              <rect x="46" y="18" width="8" height="316" rx="2" fill="#64748b" />
+              <rect x="52" y="88" width="84" height="8" rx="2" fill="#64748b" />
+              <rect x="128" y="82" width="18" height="20" rx="3" fill="#334155" />
+
+              <!-- Buret -->
+              <rect x="130" y="24" width="14" height="162" fill="#f8fafc" stroke="#334155" stroke-width="2" />
+              <!-- Cairan NaOH dalam Buret -->
+              <rect id="buret-liquid" x="132" y="34" width="10" height="150" fill="#bae6fd" />
+              <!-- Skala Buret -->
+              <g stroke="#475569" stroke-width="1">
+                <line x1="130" y1="34" x2="137" y2="34" />
+                <line x1="130" y1="64" x2="136" y2="64" />
+                <line x1="130" y1="94" x2="137" y2="94" />
+                <line x1="130" y1="124" x2="136" y2="124" />
+                <line x1="130" y1="154" x2="137" y2="154" />
+              </g>
+              <g fill="#475569" font-size="8" font-family="JetBrains Mono, monospace">
+                <text x="148" y="37">0 mL</text>
+                <text x="148" y="97">25 mL</text>
+                <text x="148" y="157">50 mL</text>
+              </g>
+
+              <!-- Keran Buret -->
+              <path d="M133 186 L141 186 L138 214 L136 214 Z" fill="#e2e8f0" stroke="#334155" stroke-width="1.6" />
+              <rect id="buret-valve" x="123" y="193" width="28" height="6" rx="3" fill="#0ea5e9" />
+
+              <!-- Tetesan Titran -->
+              <circle id="titration-drop" cx="137" cy="222" r="3.5" fill="#38bdf8" opacity="0" />
+
+              <!-- Labu Erlenmeyer -->
+              <defs>
+                <clipPath id="flaskClip">
+                  <path d="M124 236 L150 236 L150 264 L182 316 Q186 326 174 326 L100 326 Q88 326 92 316 L124 264 Z" />
+                </clipPath>
+              </defs>
+              <g clip-path="url(#flaskClip)">
+                <rect id="flask-liquid" x="84" y="286" width="110" height="44" fill="#f1f5f9" />
+                <ellipse id="flask-meniscus" cx="137" cy="286" rx="44" ry="4" fill="#ffffff" opacity="0.5" />
+              </g>
+              <path d="M120 234 L124 238 L124 264 L92 316 Q88 326 100 326 L174 326 Q186 326 182 316 L150 264 L150 238 L154 234"
+                    fill="none" stroke="#334155" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" />
+            </svg>
+
+            <!-- Readout & Kontrol Titrasi -->
+            <div class="titration-controls">
+              <div class="readout-grid">
+                <div class="readout-card">
+                  <span>Volume NaOH</span>
+                  <strong class="mono" id="tit-vol">0.00 mL</strong>
+                </div>
+                <div class="readout-card">
+                  <span>pH Larutan</span>
+                  <strong class="mono" id="tit-ph">1.00</strong>
+                </div>
+                <div class="readout-card">
+                  <span>Warna Larutan</span>
+                  <strong id="tit-color-label">Tak Berwarna</strong>
+                </div>
+              </div>
+
+              <div class="tit-btn-group">
+                <button class="btn btn-primary" data-add-vol="0.1">+0,1 mL (Tetes)</button>
+                <button class="btn btn-primary" data-add-vol="1">+1,0 mL</button>
+                <button class="btn btn-outline" data-add-vol="5">+5,0 mL</button>
+                <button id="btn-auto-drip" class="btn btn-accent">▶ Buka Keran (Auto)</button>
+              </div>
+
+              <div class="stoichiometry-box">
+                <h3>🎯 Hitung Molaritas Analit</h3>
+                <p class="hint-sm">
+                  Hentikan titrasi tepat saat warna indikator berubah permanen (titik akhir titrasi), lalu hitung molaritas asam menggunakan rumus
+                  <code>Mₐ × Vₐ = Mᵦ × Vᵦ</code> (dengan Mᵦ = 0,10 M dan Vₐ = 25,0 mL).
+                </p>
+                <div class="guess-row">
+                  <input type="number" id="input-molarity" step="0.001" min="0.01" max="0.5" placeholder="Contoh: 0.100" />
+                  <span class="unit-label">M</span>
+                  <button id="btn-check-molarity" class="btn btn-primary btn-sm">Cek Jawaban</button>
+                </div>
+                <div id="molarity-feedback" class="feedback-inline"></div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Panel Kurva Titrasi Real-Time -->
+        <div class="card chart-card">
+          <div class="card-header">
+            <h2>Kurva Titrasi (pH vs Volume NaOH)</h2>
+            <span class="chip" id="tit-status-chip">Siap</span>
+          </div>
+          <canvas id="titration-canvas" width="520" height="360" aria-label="Grafik kurva titrasi"></canvas>
+          <div class="chart-legend">
+            <span><i class="dot dot-blue"></i> Kurva pH Titrasi</span>
+            <span><i class="dot dot-pink"></i> Titik Terkini</span>
+            <span><i class="dot dot-green"></i> Daerah Perubahan Indikator</span>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== TAB 3: DATA & LAPORAN ==================== -->
+    <section id="tab-pengamatan" class="tab-panel" role="tabpanel">
+      <div class="card">
+        <div class="bench-header">
+          <div>
+            <h2>Tabel Data Pengamatan Praktikum</h2>
+            <p class="hint">Catat hasil uji dari tab <strong>Uji Indikator &amp; pH</strong> untuk menyusun laporan praktikum.</p>
+          </div>
+          <div class="bench-actions">
+            <button id="btn-export-csv" class="btn btn-primary btn-sm">⬇️ Unduh CSV</button>
+            <button id="btn-print-report" class="btn btn-outline btn-sm">🖨️ Cetak Laporan</button>
+            <button id="btn-clear-log" class="btn btn-danger-outline btn-sm">🗑️ Hapus Semua</button>
+          </div>
+        </div>
+
+        <div class="table-wrap">
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th>No</th>
+                <th>Nama Larutan</th>
+                <th>Lakmus Merah</th>
+                <th>Lakmus Biru</th>
+                <th>Indikator Cair</th>
+                <th>pH Terukur</th>
+                <th>Sifat Larutan</th>
+              </tr>
+            </thead>
+            <tbody id="log-table-body">
+              <tr class="empty-row">
+                <td colspan="7">Belum ada data pengamatan. Lakukan pengujian di tab <strong>Uji Indikator &amp; pH</strong> lalu klik <strong>Catat Pengamatan</strong>.</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== TAB 4: MATERI & KUIS ==================== -->
+    <section id="tab-materi-kuis" class="tab-panel" role="tabpanel">
+      <div class="theory-quiz-grid">
+        <div class="card">
+          <h2>📘 Ringkasan Materi Asam Basa</h2>
+          <div class="theory-block">
+            <h3>1. Teori Asam Basa</h3>
+            <ul>
+              <li><strong>Arrhenius:</strong> Asam melepaskan ion <code>H⁺</code> dalam air; basa melepaskan ion <code>OH⁻</code> dalam air.</li>
+              <li><strong>Brønsted–Lowry:</strong> Asam adalah donor proton (<code>H⁺</code>); basa adalah akseptor proton (<code>H⁺</code>).</li>
+              <li><strong>Lewis:</strong> Asam adalah akseptor pasangan elektron; basa adalah donor pasangan elektron.</li>
+            </ul>
+          </div>
+
+          <div class="theory-block">
+            <h3>2. Skala pH &amp; Hubungan Ionik (25°C)</h3>
+            <ul>
+              <li><code>pH = -log [H⁺]</code> dan <code>pOH = -log [OH⁻]</code></li>
+              <li><code>pH + pOH = 14</code></li>
+              <li><strong>Asam:</strong> pH &lt; 7 (<code>[H⁺] &gt; 10⁻⁷ M</code>)</li>
+              <li><strong>Netral:</strong> pH = 7 (<code>[H⁺] = [OH⁻] = 10⁻⁷ M</code>)</li>
+              <li><strong>Basa:</strong> pH &gt; 7 (<code>[OH⁻] &gt; 10⁻⁷ M</code>)</li>
+            </ul>
+          </div>
+
+          <div class="theory-block">
+            <h3>3. Trayek Perubahan Warna Indikator</h3>
+            <table class="mini-table">
+              <thead>
+                <tr>
+                  <th>Indikator</th>
+                  <th>Trayek pH</th>
+                  <th>Perubahan Warna</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td>Kertas Lakmus</td>
+                  <td>4,5 – 8,3</td>
+                  <td>Merah (Asam) → Biru (Basa)</td>
+                </tr>
+                <tr>
+                  <td>Metil Merah (MM)</td>
+                  <td>4,4 – 6,2</td>
+                  <td>Merah → Jingga → Kuning</td>
+                </tr>
+                <tr>
+                  <td>Bromtimol Biru (BTB)</td>
+                  <td>6,0 – 7,6</td>
+                  <td>Kuning → Hijau → Biru</td>
+                </tr>
+                <tr>
+                  <td>Fenolftalein (PP)</td>
+                  <td>8,3 – 10,0</td>
+                  <td>Tak Berwarna → Merah Muda</td>
+                </tr>
+                <tr>
+                  <td>Kubis Ungu (Alami)</td>
+                  <td>1 – 14</td>
+                  <td>Merah → Ungu → Biru → Hijau → Kuning</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-header">
+            <h2>📝 Kuis Evaluasi Praktikum</h2>
+            <span class="chip" id="quiz-score-chip">Skor: 0 / 5</span>
+          </div>
+          <p class="hint">Uji pemahamanmu setelah melakukan simulasi praktikum asam basa.</p>
+          <div id="quiz-container" class="quiz-container"></div>
+          <div class="quiz-actions">
+            <button id="btn-submit-quiz" class="btn btn-primary">Periksa Semua Jawaban</button>
+            <button id="btn-reset-quiz" class="btn btn-outline">Ulangi Kuis</button>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="footer">
+    <p>Lab Maya Praktikum Asam Basa • Dibuat dengan HTML, CSS &amp; JavaScript murni • Siap dipublikasikan di <strong>GitHub Pages</strong></p>
+  </footer>
+
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
+
+  <script src="app.js"></script>
+</body>
+</html>
